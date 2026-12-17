@@ -13,13 +13,17 @@ from uni_robot_agent.services.http import HttpTransport
 class DeepSeekChatCompletionsAdapter:
     profile_name = "deepseek.chat_completions"
 
+    def __init__(self, *, thinking: bool = True):
+        # Clients that cannot parse reasoning output items (OpenCode) disable thinking.
+        self.thinking = thinking
+
     def target_url(self, upstream_base_url: str, request_path: str) -> str:
         return responses_chat.target_url(upstream_base_url, request_path)
 
     def encode_request(self, request: dict[str, Any]) -> EncodedRequest:
         encoded = responses_chat.encode_request(request)
         body = encoded.body
-        effort = (request.get("reasoning") or {}).get("effort", "high")
+        effort = (request.get("reasoning") or {}).get("effort", "high") if self.thinking else "none"
         body["thinking"] = {"type": "disabled" if effort == "none" else "enabled"}
         if effort != "none":
             body["reasoning_effort"] = effort

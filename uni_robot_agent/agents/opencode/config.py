@@ -1,5 +1,7 @@
 """OpenCode options, validated without importing or starting the CLI."""
 
+OPENCODE_PROFILES = frozenset({"aliyun.chat_completions", "deepseek.chat_completions"})
+
 
 class OpenCodeConfig:
     model_protocol = 'responses'
@@ -25,8 +27,8 @@ class OpenCodeConfig:
             raise ValueError('--opencode-version is required to pin the external runtime')
         if not args.provider_url:
             raise ValueError('OpenCode requires --provider-url')
-        if args.provider_profile != 'aliyun.chat_completions':
-            raise ValueError('OpenCode currently supports aliyun.chat_completions only')
+        if args.provider_profile not in OPENCODE_PROFILES:
+            raise ValueError(f'OpenCode supports {", ".join(sorted(OPENCODE_PROFILES))} only')
         if args.context_policy != 'identity':
             raise ValueError('OpenCode currently supports identity context only')
         if args.reasoning_effort != 'none':
