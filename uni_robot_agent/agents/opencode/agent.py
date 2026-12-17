@@ -12,6 +12,7 @@ from uni_robot_agent.agents.runtime import ModelRuntime
 from uni_robot_agent.agents.tool_binding import responses_calls
 from uni_robot_agent.events import AssistantText
 from uni_robot_agent.provider.backends.aliyun.chat_completions import AliyunChatCompletionsAdapter
+from uni_robot_agent.provider.backends.deepseek.chat_completions import DeepSeekChatCompletionsAdapter
 from uni_robot_agent.provider.protocols.responses import ResponsesProtocol
 from .config import OpenCodeConfig
 from .transport import OpenCodeTransport
@@ -29,14 +30,16 @@ class OpenCodeAgent(OpenCodeConfig, ManagedAgent):
         self.session_id = None
 
     def model_runtime(self, profile, event_bus=None):
-        if profile != 'aliyun.chat_completions':
-            raise ValueError('OpenCode requires the Qwen Responses bridge')
+        if profile == 'aliyun.chat_completions':
+            adapter = AliyunChatCompletionsAdapter(thinking=False, require_response_metadata=True)
+        elif profile == 'deepseek.chat_completions':
+            adapter = DeepSeekChatCompletionsAdapter(thinking=False)
+        else:
+            raise ValueError('OpenCode requires a Responses bridge to a Chat Completions provider')
         self.binding.bus = event_bus
         protocol = ResponsesProtocol()
         protocol.trace_client = 'opencode'
-        return ModelRuntime(self.trace_format, AliyunChatCompletionsAdapter(
-                            thinking=False, require_response_metadata=True),
-                            protocol, self.binding, finalize_records)
+        return ModelRuntime(self.trace_format, adapter, protocol, self.binding, finalize_records)
 
     def configuration(self, endpoint, system, *, session_dir):
         episode_pattern = str(Path(session_dir).resolve()) + '/**'
